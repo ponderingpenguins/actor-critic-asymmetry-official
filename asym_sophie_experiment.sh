@@ -5,7 +5,7 @@
 
 # Stop the whole sweep if any run fails (including Ctrl+C).
 set -e
-
+echo "Running Sophie's experiment"
 GROUP="asym-width-hopper-v1"
 
 # The system CUDA 12.2 in LD_LIBRARY_PATH shadows the newer CUDA libs bundled
@@ -19,6 +19,7 @@ envs=(ant halfcheetah hopper humanoid inverted_pendulum reacher walker2d)
 for env in "${envs[@]}"; do
     for actor in "${SIZES[@]}"; do
         for critic in "${SIZES[@]}"; do
+            echo "I'm running"
             uv run python -m rl_starters.algorithms.brax.ppo_brax \
                 "ENV_NAME=$env" \
                 "ACTOR_HIDDEN_SIZES=[$actor,$actor]" \
