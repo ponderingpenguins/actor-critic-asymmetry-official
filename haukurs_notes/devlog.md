@@ -1,5 +1,7 @@
 # Haukur's Labbook
 
+[Notes index](./index.md)
+
 ## 01.12.2026: Setup and first look
 
 This is a jax environment, runs pretty fast on cpu, no need to try to run on "mps"
@@ -104,3 +106,63 @@ SETUP NOTES (engineering, not results)
   ("Unable to load cuSPARSE ... Falling back to cpu"). The "kernel mode driver version X.Y.Z"
   errors are harmless WSL noise.
 - wandb login: `uv run wandb login`, key from wandb.ai/authorize.
+
+## 08.12.2026: Actor/critic size grid (Brax)
+
+QUESTION
+How does PPO performance change when actor and critic width are varied independently?
+
+HYPOTHESIS
+We did not make an explicit hypothesis for this run, so lets treat this as exploratory.
+
+METHOD
+- Independent variables: actor width and critic width in {64, 128, 256, 512}, depth 2; env.
+- Envs planned: ant, halfcheetah, hopper, humanoid, inverted_pendulum, reacher, walker2d (112 runs).
+- Held fixed: configs/brax/ppo_brax.yaml, 5e7 timesteps.
+- Dependent variable: eval return, "last5" = mean of last 5 evals.
+- Seeds: 1 (SEED=0).
+- Scripts: Sophie's actor-critic-assymetry/asym_sophie_experiment.sh, then asym_sophie_experiment_resume.sh
+  for the rest. wandb group sophie-size-grid-v1.
+
+RESULTS
+Finished: ant 16/16, halfcheetah 16/16, hopper 11/16 (crashed at a256/c512).
+
+ant, last5 (rows actor, columns critic)
+
+| a \ c | 64   | 128  | 256  | 512  |
+|-------|------|------|------|------|
+| 64    | 6206 | 6639 | 6627 | 6402 |
+| 128   | 7322 | 8211 | 8141 | 7053 |
+| 256   | 7124 | 7196 | 7268 | 6166 |
+| 512   | 7291 | 7676 | 8036 | 6439 |
+
+halfcheetah, last5
+
+| a \ c | 64   | 128  | 256  | 512  |
+|-------|------|------|------|------|
+| 64    | 4499 | 4898 | 5315 | 5319 |
+| 128   | 4984 | 4855 | 4925 | 5493 |
+| 256   | 5424 | 5119 | 4756 | 4950 |
+| 512   | 5064 | 5455 | 5429 | 5429 |
+
+- Larger actor beats the mirrored larger-critic pair: ant 5/6, halfcheetah 4/6 (whole-curve mean: 5/6, 3/6).
+- ant: actor 64 has the lowest row average, critic 512 the lowest column average.
+- hopper a128/c512: 2533 here vs 1393 in the 03.12 sweep, both SEED=0.
+
+INTERPRETATION
+Inconclusive. No clear advantage for small actor / large critic. One seed, and the hopper repeat shows
+that a single run can differ by over 1000 return.
+
+NEXT
+- run the remaining 69 configs (resume script)
+- multiple seeds, starting with ant
+- run each env entirely on one machine, so hardware is not mixed into size comparisons
+
+OPEN QUESTION
+Why does hopper a128/c512 differ between sweeps with the same seed (final 1397 vs 2504)?
+- Leading explanation (untested): different GPUs, RTX 3070 under WSL (03.12) vs A100 (08.12).
+- JAX/Brax/MuJoCo/Flax versions match. Recorded commits differ only in the wandb ENTITY setting.
+  Python differs slightly (3.12.13 vs 3.12.15).
+- a256/c256 matched closely across the same two machines (2361 vs 2364).
+- Test: run a128/c512 twice on each machine. Repeats that agree within a machine but not between them
+  point to hardware; repeats that differ on one machine mean the runs are nondeterministic anyway.

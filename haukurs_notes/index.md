@@ -96,6 +96,31 @@ so this leads to the question, of *why*?
 ### Optimistic Critics Can Empower Small Actors
 
 - https://arxiv.org/abs/2506.01016,  [optimistic_critics_can_empover_small_actors.pdf](./reading_material/optimistic_critics_can_empover_small_actors.pdf)
+- Mastikhina, Sreenivas & Castro (2025). SAC and DrQ on DeepMind Control.
+
+**Key idea.** Shrinking the actor (critic fixed) hurts performance, largely through worse data collection.
+The authors link this to low Q-estimates. Using mean or max of Q1, Q2 instead of min recovers much of the loss.
+
+**Strengths**
+- Interventions (data swap, changed critic target), not only correlations.
+- Very cheap fix.
+- State and pixel inputs, mostly 10+ seeds.
+- Reports what did not work (e.g. critic regularisation).
+
+**Weaknesses**
+- Only actor <= critic, so "small actor" and "actor smaller than critic" cannot be separated.
+- Underestimation is relative to the baseline agent, not true returns. A worse policy should have lower Q anyway.
+- Data swap is confounded with the difficulty of learning from another agent's data (tandem effect).
+- Max also helps the full-size actor on hopper-hop, so the fix may not be specific to small actors.
+- Not uniform: max hurts the smallest actor on cheetah-run. (Main text only read, not the appendix.)
+
+**My opinion.** "Optimism often helps small actors" is well supported.
+"Small actors fail *because* of underestimation" is still a hypothesis.
+
+**Relation to my RQ.** Covers only the small-actor side, and shows it can fail. We vary actor and critic
+independently, in PPO, which has no replay buffer or twin-Q min, so their fix does not carry over directly.
+
+**Preliminary results:** see the [labbook entry for 08.12.2026](./devlog.md#08122026-actorcritic-size-grid-brax).
 
 ### Studying the Interplay Between the Actor and Critic Representations
 
