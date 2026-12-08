@@ -149,9 +149,32 @@ halfcheetah, last5
 - ant: actor 64 has the lowest row average, critic 512 the lowest column average.
 - hopper a128/c512: 2533 here vs 1393 in the 03.12 sweep, both SEED=0.
 
+Heatmaps: ![ant and halfcheetah](./figures/size_grid_heatmaps.png)
+
+EVALUATION (ant, halfcheetah)
+
+|                                  | ant       | halfcheetah |
+|----------------------------------|-----------|-------------|
+| range across 16 configs          | 6166-8211 | 4499-5493   |
+| best (actor/critic)              | 128/128   | 128/512     |
+| worst (actor/critic)             | 256/512   | 64/64       |
+| larger actor wins mirrored pair  | 5/6       | 4/6         |
+| mean advantage of larger actor   | ~+600     | ~+100       |
+
+- Mirrored pairs (e.g. 64/512 vs 512/64) have nearly the same total parameter count, so they compare
+  where the capacity goes. Comparisons with symmetric configs still mix in total size.
+- ant: actor 64 has the weakest row average (~6470), critic 512 the weakest column average (~6520).
+- halfcheetah: differences are small. Actor 512 and critic 512 have the highest row/column averages,
+  possibly a mild benefit from more capacity.
+- The envs disagree about critic 512 (worst on ant, best on halfcheetah).
+- "last5" is used because a single final eval can be noisy. It measures end performance, not speed of learning.
+
 INTERPRETATION
-Inconclusive. No clear advantage for small actor / large critic. One seed, and the hopper repeat shows
-that a single run can differ by over 1000 return.
+Inconclusive. No clear advantage for small actor / large critic; ant leans slightly towards larger actors,
+halfcheetah is close to a toss-up. The evidence is weak: one seed, 5/6 could plausibly happen by chance,
+and the hopper repeat shows that a single run can differ by over 1000 return.
+This does not refute the claim from the literature: this is PPO, one seed, and a 64-wide actor may not be
+small enough to show the effect.
 
 NEXT
 - run the remaining 69 configs (resume script)
