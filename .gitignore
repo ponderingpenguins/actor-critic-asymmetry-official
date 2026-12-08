@@ -17,3 +17,5 @@ wheels/
 
 outputs/
 wandb/
+
+.DS_Store
