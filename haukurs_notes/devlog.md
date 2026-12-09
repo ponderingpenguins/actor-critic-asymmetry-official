@@ -189,3 +189,37 @@ Why does hopper a128/c512 differ between sweeps with the same seed (final 1397 v
 - a256/c256 matched closely across the same two machines (2361 vs 2364).
 - Test: run a128/c512 twice on each machine. Repeats that agree within a machine but not between them
   point to hardware; repeats that differ on one machine mean the runs are nondeterministic anyway.
+
+## 09.12.2026: Table I of "Honey, I Shrunk The Actor", PPO rows only
+
+QUESTION
+In the paper's Table I, how far could they shrink the PPO actor without losing performance?
+
+METHOD
+- Source: Table I of Mysore et al. (2021), PPO rows only (8 tasks). Numbers copied by hand from the paper, not rerun.
+- Each task reports up to 3 configs: baseline, symmetric actor, asymmetric actor (small actor, larger critic).
+  Sizes are read as two-layer widths |w, w|. The asymmetric critic is the size listed in the table.
+- Plot: actor width (rows) x critic width (columns), colour and number = mean reward ± std. Only reported configs are filled.
+  Colour scales differ per panel.
+- Script: haukurs_notes/scripts/plot_table1_ppo_heatmap.py
+
+RESULTS
+![PPO Table I heatmaps](./figures/table1_ppo_heatmaps.png)
+
+Actor size reduction of the asymmetric actor (relative to the symmetric actor), PPO:
+Pong 98.62%, Acrobot 90.33%, Reacher 90.15%, Food Collector 87.82%, Pixelcopter 71.30%,
+HalfCheetah 68.01%, Pendulum 0%, Ant 0%. Mean over all 8 tasks ~63%, over the 6 tasks with a reduction ~84%.
+
+Conclusion (PPO only):
+For PPO, they could shrink the actor by 68-99% in 6 of the 8 tasks while staying close to the symmetric
+actor's reward. The actor was already reduced by symmetric tuning in Acrobot, Ant and Pendulum. PPO got no further
+reduction on Pendulum or Ant, where the asymmetric actor equals the symmetric one (0%).
+The paper's 77% average is across algorithms, so it does not apply to PPO alone.
+
+CAVEATS
+- On Pixelcopter (19.91 vs threshold 20) and Food Collector (48.05 vs 50) the asymmetric PPO actor ends just below
+  the paper's success threshold. Both gaps are well inside the reported std. The other 4 reduced tasks meet their thresholds.
+- I read "reduction" as relative to the symmetric actor (Ant and Pendulum show 0% where both are the same size).
+  The table does not state this.
+- Table I reports mean ± std only. Seed count not checked here.
+- Averages are unweighted means of the reported percentages.
