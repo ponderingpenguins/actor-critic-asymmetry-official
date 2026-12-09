@@ -88,6 +88,7 @@ class ActorCritic(nn.Module):
     action_dim: int
     actor_hidden_sizes: tuple[int, ...] = (256, 256)
     critic_hidden_sizes: tuple[int, ...] = (256, 256)
+    critic_layer_norm: bool = False
 
     @nn.compact
     def __call__(self, obs: Any):
@@ -123,6 +124,8 @@ class ActorCritic(nn.Module):
                 bias_init=constant(0.0),
                 name=f"critic_{i}",
             )(critic_hidden)
+            if self.critic_layer_norm:
+                critic_hidden = nn.LayerNorm(name=f"critic_norm_{i}")(critic_hidden)
             critic_hidden = nn.tanh(critic_hidden)
         value = nn.Dense(
             1,
@@ -654,6 +657,7 @@ def single_run(config: dict[str, Any]):
         action_dim=env_context.action_dim,
         actor_hidden_sizes=config["ACTOR_HIDDEN_SIZES"],
         critic_hidden_sizes=config["CRITIC_HIDDEN_SIZES"],
+        critic_layer_norm=config.get("CRITIC_LAYER_NORM", False),
     )
     param_groups = split_params(
         make_train_state(
@@ -755,6 +759,15 @@ def single_run(config: dict[str, Any]):
                     f"train_return={train_metrics['env']['returned_episode_returns']:.3f}, "
                     f"eval_return={eval_metrics['returned_episode_returns']:.3f}"
                 )
+
+        if config.get("CHECKPOINT_DIR"):
+            from rl_starters.algorithms.brax.ppo_checkpoint import save_policy_checkpoint
+
+            env_state = expl_state[1]
+            save_policy_checkpoint(
+                config, seed, train_state, find_obs_norm_state(env_state),
+                env_state.var if config.get("NORMALIZE_ENV", False) else 1.0,
+            )
 
     print(f"Total runtime: {time.time() - total_t0:.2f}s")
     wandb.finish()
