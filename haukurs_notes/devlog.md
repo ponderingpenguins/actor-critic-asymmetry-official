@@ -223,3 +223,14 @@ CAVEATS
   The table does not state this.
 - Table I reports mean ± std only. Seed count not checked here.
 - Averages are unweighted means of the reported percentages.
+
+## 09.12.2026: Keep total parameters fixed when comparing actor/critic sizes
+
+NOTE
+We should keep the total number of parameters (actor + critic) the same across configs.
+Currently we can only fairly compare mirror cases (e.g. a128/c512 vs a512/c128), since those have the same total.
+We would like to compare actor < critic, actor = critic and actor > critic at a fixed total parameter budget.
+
+TODO
+- Pick a total parameter budget and find actor/critic widths (or depths) that hit it for each of the three cases.
+- Widths will not match the budget exactly, so report the actual parameter count per config.
